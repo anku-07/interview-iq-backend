@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Form, File, UploadFile
+from pydantic import BaseModel, EmailStr, Field
+from typing import Literal
 
 app = FastAPI(
     title="Interview IQ API",
@@ -6,10 +8,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
-applicants = [
-    {"id": 1, "name": "Aditya Mondal", "email": "aditya@example.com", "duration": 10},
-    {"id": 2, "name": "Rahul Das", "email": "rahul@example.com", "duration": 20},
-]
+MAX_FILE_SIZE = 5 * 1024 * 1024
 
 
 @app.get("/")
@@ -27,32 +26,54 @@ def health_check():
     }
 
 
-# @app.get("/applicants")
-# def get_all_applicants():
-#     return {
-#         "success": True,
-#         "message": "Applicants fetched successfully",
-#         "data": applicants,
-#     }
+class InterviewSetup(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    duration: Literal[5, 10, 15, 20, 30]
 
 
-# @app.get("/applicants/{applicant_id}")
-# def get_applicant_byId(applicant_id: int):
+@app.post("/api/v1/interviews/setup", status_code=201)
+async def setup_interview(
+    name: str = Form(...),
+    email: str = Form(...),
+    duration: int = Form(...),
+    resume: UploadFile = File(...),
+):
+    try:
+        payload = InterviewSetup(name=name, email=email, duration=duration)
 
-#     for applicant in applicants:
-#         if applicant["id"] == applicant_id:
-#             return {"success": True, "data": applicant}
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=error.errors(include_context=False, include_url=False),
+        )
+    # Step 2: Validate file type
+    if resume.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
 
-#     raise HTTPException(status_code=404, detail="Applicant not found")
+    # Step 3: Read resume
+    file_content = await resume.read(MAX_FILE_SIZE + 1)
 
+    # Step 4: Validate file size
+    if len(file_content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File size must not exceed 5 MB")
 
-@app.get("/applicants")
-def get_all_applicants_by_duration(duration: int | None = None):
+    # Step 5: Validate PDF signature
+    if not file_content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file")
 
-    result = applicants
-
-    if duration is not None:
-        result = [
-            applicant for applicant in applicants if applicant["duration"] == duration
-        ]
-    return {"success": True, "total": len(result), "data": result}
+    # Step 6: Return response
+    return {
+        "success": True,
+        "message": "Interview setup validated successfully",
+        "data": {
+            "name": payload.name,
+            "email": payload.email,
+            "duration": payload.duration,
+            "resume": {
+                "filename": resume.filename,
+                "content_type": resume.content_type,
+                "size": len(file_content),
+            },
+        },
+    }
