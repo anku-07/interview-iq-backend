@@ -11,3 +11,10 @@ DATABASE_NAME = os.getenv("DATABASE_NAME", "interview_iq")
 
 if not MONGODB_URL:
     raise RuntimeError("MONGODB_URL is not configured")
+
+try:
+    SESSION_EXPIRY_HOURS = int(os.getenv("SESSION_EXPIRY_HOURS", "24"))
+    if SESSION_EXPIRY_HOURS <= 0:
+        raise ValueError
+except ValueError:
+    raise RuntimeError("SESSION_EXPIRY_HOURS must be a positive integer") from None
