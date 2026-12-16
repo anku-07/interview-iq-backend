@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin sign-in · Interview IQ</title>
+    <link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="login-screen">
+    <main class="login-card" aria-labelledby="login-heading">
+        <div class="login-brand">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Interview IQ</span>
+        </div>
+        <h1 id="login-heading">Admin sign-in</h1>
+        <form action="login" method="post" class="login-form">
+            <!-- sign-in error -->
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" autocapitalize="none" required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="button login-button" type="submit">Sign in</button>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,10 +1,12 @@
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import UploadFile
+from pydantic import SecretStr
 
 from app.core.config import SESSION_EXPIRY_HOURS
 from app.repositories.interview_repository import (
@@ -19,6 +21,7 @@ from app.schemas.interview import (
     InterviewSetup,
     InterviewStart,
 )
+from app.utils.dates import as_utc
 from app.utils.file_validator import validate_resume
 
 
@@ -30,6 +33,13 @@ class InterviewStartConflict(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class AuthenticatedInterview:
+    interview_id: UUID
+    record: dict[str, Any]
+    expires_at: datetime
+
+
 def _hash_session_token(session_token: str) -> str:
     return hashlib.sha256(session_token.encode("utf-8")).hexdigest()
 
@@ -39,19 +49,13 @@ def _mongo_timestamp_now() -> datetime:
     return now.replace(microsecond=now.microsecond // 1000 * 1000)
 
 
-def _as_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
-
-
 def _optional_utc(value: datetime | None) -> datetime | None:
-    return _as_utc(value) if value is not None else None
+    return as_utc(value) if value is not None else None
 
 
-async def _get_verified_interview(
+async def authenticate_interview_session(
     interview_id: UUID, session_token: str
-) -> tuple[dict[str, Any], datetime]:
+) -> AuthenticatedInterview:
     interview = await find_interview(interview_id)
     if interview is None:
         raise InvalidInterviewSession
@@ -66,16 +70,16 @@ async def _get_verified_interview(
     if not isinstance(expiration, datetime):
         raise InvalidInterviewSession
 
-    expires_at = _as_utc(expiration)
+    expires_at = as_utc(expiration)
     if expires_at <= datetime.now(UTC):
         raise InvalidInterviewSession
 
-    return interview, expires_at
+    return AuthenticatedInterview(interview_id, interview, expires_at)
 
 
 async def setup_interview_service(
     name: str, email: str, duration: int, resume: UploadFile
-) -> InterviewSession:
+) -> tuple[InterviewSession, SecretStr]:
     payload = InterviewSetup(
         name=name,
         email=email,
@@ -95,7 +99,7 @@ async def setup_interview_service(
         "created_at": now,
         "session_expires_at": now + timedelta(hours=SESSION_EXPIRY_HOURS),
     }
-    session = InterviewSession(**session_fields, session_token=session_token)
+    session = InterviewSession(**session_fields)
 
     document = {
         **session_fields,
@@ -109,53 +113,48 @@ async def setup_interview_service(
         "updated_at": now,
     }
     await create_interview(document)
-    return session
+    return session, SecretStr(session_token)
 
 
-async def get_interview_details_service(
-    interview_id: UUID, session_token: str
-) -> InterviewDetails:
-    interview, _ = await _get_verified_interview(interview_id, session_token)
+def get_interview_details_service(session: AuthenticatedInterview) -> InterviewDetails:
+    interview = session.record
     return InterviewDetails(
-        interview_id=interview_id,
+        interview_id=session.interview_id,
         name=interview["name"],
         email=interview["email"],
         duration=interview["duration"],
         status=interview["status"],
         resume=interview["resume"],
-        created_at=_as_utc(interview["created_at"]),
+        created_at=as_utc(interview["created_at"]),
         started_at=_optional_utc(interview.get("started_at")),
         ends_at=_optional_utc(interview.get("ends_at")),
         completed_at=_optional_utc(interview.get("completed_at")),
     )
 
 
-async def verify_interview_session_service(
-    interview_id: UUID, session_token: str
+def verify_interview_session_service(
+    session: AuthenticatedInterview,
 ) -> InterviewSessionVerification:
-    interview, expires_at = await _get_verified_interview(interview_id, session_token)
     return InterviewSessionVerification(
-        interview_id=interview_id,
+        interview_id=session.interview_id,
         is_valid=True,
-        status=interview["status"],
-        session_expires_at=expires_at,
+        status=session.record["status"],
+        session_expires_at=session.expires_at,
     )
 
 
-async def start_interview_service(
-    interview_id: UUID, session_token: str
-) -> InterviewStart:
-    interview, expires_at = await _get_verified_interview(interview_id, session_token)
+async def start_interview_service(session: AuthenticatedInterview) -> InterviewStart:
+    interview = session.record
     if interview["status"] != "pending":
         raise InterviewStartConflict("Only pending interviews can be started")
 
     started_at = _mongo_timestamp_now()
     ends_at = started_at + timedelta(minutes=interview["duration"])
-    if ends_at > expires_at:
+    if ends_at > session.expires_at:
         raise InterviewStartConflict("Interview session will expire before the interview ends")
 
     updated = await start_pending_interview(
-        interview_id,
+        session.interview_id,
         session_token_hash=interview["session_token_hash"],
         started_at=started_at,
         ends_at=ends_at,
@@ -164,10 +163,10 @@ async def start_interview_service(
         raise InterviewStartConflict("Interview is no longer eligible to start")
 
     return InterviewStart(
-        interview_id=interview_id,
+        interview_id=session.interview_id,
         status=updated["status"],
         duration=updated["duration"],
-        started_at=_as_utc(updated["started_at"]),
-        ends_at=_as_utc(updated["ends_at"]),
+        started_at=as_utc(updated["started_at"]),
+        ends_at=as_utc(updated["ends_at"]),
         server_time=datetime.now(UTC),
     )

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Interview IQ · Administration</title>
+    <link rel="stylesheet" href="assets/admin.css">
+    <script src="assets/admin.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <aside class="sidebar">
+        <a class="brand" href="#overview" aria-label="Interview IQ overview">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Interview<span class="brand-iq">IQ</span><small>Administration</small></span>
+        </a>
+        <nav class="navigation" aria-label="Admin navigation">
+            <a href="#overview" class="nav-link" aria-current="location"><span class="icon icon-grid" aria-hidden="true"></span>Overview</a>
+            <a href="#interviews" class="nav-link"><span class="icon icon-list" aria-hidden="true"></span>Interviews</a>
+        </nav>
+        <a class="nav-link docs-link" href="../docs"><span class="icon icon-code" aria-hidden="true">‹›</span>API docs <span class="external" aria-hidden="true">↗</span></a>
+    </aside>
+
+    <main id="main" class="workspace">
+        <div class="topbar" aria-label="Current workspace">
+            <span>Workspace <span class="breadcrumb-divider">/</span> <strong id="breadcrumb">Overview</strong></span>
+            <div class="account">
+                <span class="account-avatar" aria-hidden="true">A</span>
+                <span class="account-title">Administrator</span>
+                <form action="logout" method="post"><button class="button sign-out" type="submit">Sign out</button></form>
+            </div>
+        </div>
+
+        <div class="content" id="overview">
+            <header class="page-heading">
+                <h1>Interview overview</h1>
+                <button id="refresh" class="button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span> Refresh</button>
+            </header>
+
+            <dl class="stats" aria-label="Interview counts">
+                <div class="stat-card">
+                    <dt>Total interviews <span class="stat-icon stat-total" aria-hidden="true"><span class="icon icon-list"></span></span></dt><dd id="count-total">—</dd>
+                </div>
+                <div class="stat-card">
+                    <dt>Pending <span class="stat-icon stat-pending" aria-hidden="true"><span class="icon icon-clock"></span></span></dt><dd id="count-pending">—</dd>
+                </div>
+                <div class="stat-card">
+                    <dt>In progress <span class="stat-icon stat-progress" aria-hidden="true"><span class="icon icon-play"></span></span></dt><dd id="count-in_progress">—</dd>
+                </div>
+                <div class="stat-card">
+                    <dt>Completed <span class="stat-icon stat-complete" aria-hidden="true"><span class="icon icon-check"></span></span></dt><dd id="count-completed">—</dd>
+                </div>
+            </dl>
+
+            <section class="interviews" id="interviews" aria-labelledby="interview-heading">
+                <div class="section-heading">
+                    <h2 id="interview-heading">Interviews</h2>
+                    <div class="filters" role="search" aria-label="Filter interviews">
+                        <label class="search-control">
+                            <span class="icon icon-search" aria-hidden="true"></span>
+                            <span class="sr-only">Search by name, email, or interview ID</span>
+                            <input id="search" type="search" placeholder="Search interviews…" maxlength="100" autocomplete="off">
+                        </label>
+                        <label class="status-control">
+                            <span class="sr-only">Filter by status</span>
+                            <select id="status">
+                                <option value="">All statuses</option>
+                                <option value="pending">Pending</option>
+                                <option value="in_progress">In progress</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="table-scroll" id="results" role="region" aria-label="Interview results" aria-busy="true" tabindex="0">
+                    <table>
+                        <thead><tr>
+                            <th scope="col">Candidate</th><th scope="col">Status</th>
+                            <th scope="col">Duration</th><th scope="col">Created</th>
+                            <th scope="col"><span class="sr-only">Details</span></th>
+                        </tr></thead>
+                        <tbody id="interview-rows"></tbody>
+                    </table>
+                </div>
+                <div id="notice" class="notice" role="status">
+                    <span class="notice-icon icon icon-list" aria-hidden="true"></span>
+                    <p id="notice-title">Loading interviews…</p>
+                    <p id="notice-description" hidden></p>
+                    <button class="button" type="button" id="notice-action" hidden></button>
+                </div>
+                <footer class="table-footer">
+                    <span id="result-count" aria-live="polite">—</span>
+                    <div class="pagination" aria-label="Interview pagination">
+                        <button type="button" id="previous" class="button page-button" aria-label="Previous page" disabled>‹</button>
+                        <span id="page-number">Page 1 of 1</span>
+                        <button type="button" id="next" class="button page-button" aria-label="Next page" disabled>›</button>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="interview-details" aria-labelledby="detail-title">
+        <div class="detail-header">
+            <h2 id="detail-title">Interview details</h2>
+            <form method="dialog"><button class="button close-button" aria-label="Close interview details">×</button></form>
+        </div>
+        <div id="detail-content" class="detail-content"></div>
+    </dialog>
+</body>
+</html>

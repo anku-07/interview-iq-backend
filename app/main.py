@@ -1,7 +1,11 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api.admin import ADMIN_WEB_ROOT, router as admin_router
 from app.api.v1.interview import router as interview_router
-from app.core.config import APP_NAME, APP_VERSION
+from app.core.config import APP_NAME, APP_VERSION, CORS_ALLOWED_ORIGINS
 from app.database.connection import connect_database, disconnect_database
 
 
@@ -21,8 +25,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
 
 app.include_router(interview_router)
+app.include_router(admin_router)
+app.mount("/admin/assets", StaticFiles(directory=ADMIN_WEB_ROOT / "assets"), name="admin_assets")
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 

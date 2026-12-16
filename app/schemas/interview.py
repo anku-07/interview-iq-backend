@@ -27,7 +27,6 @@ class InterviewSummary(InterviewSetup):
 
 
 class InterviewSession(InterviewSummary):
-    session_token: str
     session_expires_at: AwareDatetime
 
 

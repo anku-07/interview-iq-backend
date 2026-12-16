@@ -1,6 +1,6 @@
 import certifi
 from pymongo import AsyncMongoClient
-from app.core.config import MONGODB_URL, DATABASE_NAME
+from app.core.config import ADMIN_PASSWORD, ADMIN_USERNAME, DATABASE_NAME, MONGODB_URL
 
 
 client = AsyncMongoClient(
@@ -13,11 +13,14 @@ client = AsyncMongoClient(
 database = client[DATABASE_NAME]
 
 interview_collection = database["interviews"]
+admin_session_collection = database["admin_sessions"]
 
 
 async def connect_database() -> None:
     await client.admin.command("ping")
     await interview_collection.create_index("interview_id", unique=True)
+    if ADMIN_USERNAME and ADMIN_PASSWORD:
+        await admin_session_collection.create_index("expires_at", expireAfterSeconds=0)
     print("MongoDB connected successfully")
 
 
