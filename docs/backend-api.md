@@ -297,3 +297,5 @@ python -m unittest discover -s tests -v
 ```
 
 The suite exercises the interview endpoints through FastAPI with mocked MongoDB operations. It covers cookie handling, origin checks, résumé validation, database error responses, and the server timestamp returned after starting an interview.
+
+
