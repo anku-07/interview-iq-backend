@@ -129,6 +129,7 @@ def get_interview_details_service(session: AuthenticatedInterview) -> InterviewD
         started_at=_optional_utc(interview.get("started_at")),
         ends_at=_optional_utc(interview.get("ends_at")),
         completed_at=_optional_utc(interview.get("completed_at")),
+        server_time=datetime.now(UTC),
     )
 
 

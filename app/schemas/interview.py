@@ -34,6 +34,7 @@ class InterviewDetails(InterviewSummary):
     started_at: AwareDatetime | None
     ends_at: AwareDatetime | None
     completed_at: AwareDatetime | None
+    server_time: AwareDatetime
 
 
 class InterviewSessionVerification(BaseModel):

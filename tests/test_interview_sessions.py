@@ -155,6 +155,8 @@ class InterviewSessionTests(IsolatedAsyncioTestCase):
         status, response_headers, body = await request("GET", path, headers=headers)
         self.assertEqual(status, 200)
         self.assertEqual(body["data"]["status"], "pending")
+        self.assertIsNone(body["data"]["ends_at"])
+        self.assertEqual(datetime.fromisoformat(body["data"]["server_time"]).utcoffset(), timedelta(0))
         self.assertEqual(response_headers["Cache-Control"], "no-store")
 
         status, _, body = await request("POST", f"{path}/verify", headers=headers)
@@ -172,6 +174,19 @@ class InterviewSessionTests(IsolatedAsyncioTestCase):
         status, _, body = await request("POST", f"{path}/start", headers=headers)
         self.assertEqual(status, 200)
         self.assertEqual(body["data"]["status"], "in_progress")
+        started = body["data"]
+
+        before_details = datetime.now(UTC)
+        status, _, body = await request("GET", path, headers=headers)
+        self.assertEqual(status, 200)
+        details = body["data"]
+        self.assertEqual(details["status"], "in_progress")
+        self.assertEqual(details["ends_at"], started["ends_at"])
+        server_time = datetime.fromisoformat(details["server_time"])
+        self.assertEqual(server_time.utcoffset(), timedelta(0))
+        self.assertLessEqual(before_details, server_time)
+        self.assertLessEqual(server_time, datetime.now(UTC))
+
         status, _, _ = await request("POST", f"{path}/start", headers=headers)
         self.assertEqual(status, 409)
         self.start.assert_awaited_once()

@@ -2,11 +2,11 @@ from datetime import datetime
 
 from pydantic import AwareDatetime, BaseModel, field_validator
 
-from app.schemas.interview import InterviewDetails
+from app.schemas.interview import InterviewSummary
 from app.utils.dates import as_utc
 
 
-class AdminInterview(InterviewDetails):
+class AdminInterview(InterviewSummary):
     started_at: AwareDatetime | None = None
     ends_at: AwareDatetime | None = None
     completed_at: AwareDatetime | None = None

@@ -2,6 +2,8 @@
 
 FastAPI and MongoDB backend for Interview IQ. Copy `.env.example` to `.env` and supply a MongoDB connection string for a TLS-enabled deployment. Run these commands from the repository root with Python 3.12 or later.
 
+See the [backend and API reference](docs/backend-api.md) for the endpoint count, example responses, timer integration, and folder structure.
+
 ```bash
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --host localhost --port 8000 --reload
@@ -18,9 +20,11 @@ For direct browser calls, use `withCredentials: true` in Axios or `credentials: 
 | Endpoint | Session and CSRF requirements | Success |
 | --- | --- | --- |
 | `POST /api/v1/interviews/setup` | Trusted origin and multipart `name`, `email`, `duration`, `resume` fields | `201` with public session details, including `data.interview_id` and `data.session_expires_at`, plus two `Set-Cookie` headers |
-| `GET /api/v1/interviews/{interview_id}` | Both interview cookies and a matching path ID | `200` with interview details |
+| `GET /api/v1/interviews/{interview_id}` | Both interview cookies and a matching path ID | `200` with interview details, including `data.ends_at` and `data.server_time` |
 | `POST /api/v1/interviews/{interview_id}/verify` | Both interview cookies and a matching path ID | `200` with session status and expiry |
 | `POST /api/v1/interviews/{interview_id}/start` | Both interview cookies, a matching path ID, and a trusted origin | `200` with start and end times and server time |
+
+For an interview with `status` set to `in_progress`, initialize the countdown with `Math.max(0, Date.parse(ends_at) - Date.parse(server_time))` in milliseconds. Use the start response when the interview begins and fetch the details endpoint after a page reload to restore the countdown. For a pending interview, `ends_at` is `null`.
 
 Setup sets `interview_session` and `interview_id` as `HttpOnly`, `SameSite=Lax` cookies with `Path=/`. Both expire at `session_expires_at` to HTTP cookie precision. HTTPS responses set `Secure`. `INTERVIEW_COOKIE_SECURE=true` also sets it when FastAPI receives HTTP from a TLS-terminating proxy. `SESSION_EXPIRY_HOURS` defaults to 24. MongoDB stores the token hash.
 
